@@ -1,4 +1,5 @@
 """Do the groups mean anything? Look at a real shop on past dates, then see who came back.
+Then: how far back must a file go before we can say how much returning customers bring in?
 
     python backtest.py online-retail.csv
 
@@ -18,6 +19,7 @@ from mohar.engine import GROUPS, analyse
 from mohar.orders import Order, build_orders
 
 WAIT = 60  # days to come back
+MONTHS = [date(2011, 9, 1), date(2011, 10, 1), date(2011, 11, 1)]
 DATES = [date(2011, 6, 1), date(2011, 7, 1), date(2011, 8, 1), date(2011, 9, 1), date(2011, 10, 1)]
 
 
@@ -32,6 +34,22 @@ def came_back(orders: list[Order], on: date) -> tuple[Counter[str], Counter[str]
     return seen, back
 
 
+def returning_share(orders: list[Order], month: int, earlier: int) -> float:
+    """Per cent of a month's sales from returning customers, for a file that begins `earlier` months before it."""
+    seen: dict[str, date] = {}
+    sales = {True: 0.0, False: 0.0}
+    for order in sorted(orders, key=lambda o: o.day):
+        if month - earlier <= _month(order.day) <= month:
+            returning = seen.setdefault(order.person, order.day) != order.day
+            if _month(order.day) == month:
+                sales[returning] += order.amount
+    return 100 * sales[True] / (sales[True] + sales[False])
+
+
+def _month(day: date) -> int:
+    return day.year * 12 + day.month
+
+
 def main(path: str) -> None:
     read.MAX_ROWS = 1_000_000  # the limits are for the website, not for this
     table = read.read_table(Path(path).read_bytes())
@@ -44,6 +62,17 @@ def main(path: str) -> None:
         total_back += back
         print(on, "  ".join(f"{g} {back[g] / seen[g]:.0%} of {seen[g]}" for g in GROUPS if seen[g]))
     print("all dates ", "  ".join(f"{g} {total_back[g] / total_seen[g]:.0%} of {total_seen[g]}" for g in GROUPS))
+
+    start = _month(min(o.day for o in orders))
+    gaps = {
+        earlier: [
+            returning_share(orders, _month(m), _month(m) - start) - returning_share(orders, _month(m), earlier)
+            for m in MONTHS
+        ]
+        for earlier in range(1, 7)
+    }
+    print("returning customers' share, points too low by months of history: ", end="")
+    print("  ".join(f"{earlier}: {sum(g) / len(g):.0f}" for earlier, g in gaps.items()))
 
 
 if __name__ == "__main__":

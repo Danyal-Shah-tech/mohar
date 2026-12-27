@@ -45,6 +45,10 @@ I ran the rules on a real shop, the [Online Retail dataset](https://archive.ics.
 
 Drifting customers do come back less than regulars, but far more often than people who are gone, which makes them the ones worth a message. Someone can be counted on more than one of the five dates. To repeat it, run [`backtest.py`](analysis/backtest.py) on the dataset saved as CSV.
 
+### What a short file can't tell
+
+A file doesn't know who was already a customer before it begins, so returning customers look new in its first months. Cutting the same shop's file short made their share of a month's sales come out 27 points too low with one earlier month to go by, 10 with three and 5 with five. So Mohar says "at least" when a file is short, and compares with last year only when the file goes back five months further.
+
 ## What real files look like
 
 These all have tests, because they all happen:

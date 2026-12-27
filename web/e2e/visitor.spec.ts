@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-import { eitherWay, notOrders, phones, unclear } from './files.ts';
+import { eitherWay, firstWeek, notOrders, phones, unclear } from './files.ts';
 
 const problems: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -107,6 +107,12 @@ test("a shop's own file, with phone numbers and gaps", async ({ page }) => {
   await expect(page.locator('tbody').getByText('<b>Hina</b> & Co')).toBeVisible();
   await page.getByRole('button', { name: 'go back to the sample' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Every customer has a stamp card');
+});
+
+test('a shop in its first week is told only what its file can show', async ({ page }) => {
+  await upload(page, firstWeek);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nobody comes regularly right now.');
+  await expect(page.locator('#money h2')).toHaveText(['No regulars yet. Most of your sales come from first visits.', 'Nobody in this file has come back a second time yet.']);
 });
 
 test('unclear columns are asked about', async ({ page }) => {

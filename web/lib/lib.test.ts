@@ -5,7 +5,7 @@ import { describe as suite, test } from 'node:test';
 import { describe, missedVisits, PLACES, slotsFor } from './card.ts';
 import { customersCsv } from './csv.ts';
 import { every, money, plural } from './format.ts';
-import { introductions, outOf100, returningShare, thisYearAndLast, totalsOf } from './insights.ts';
+import { hundred, introductions, outOf100, regularsSentence, returningSentence, returningShare, totalsOf } from './insights.ts';
 import { greetingName, messageFor, whatsAppLink } from './message.ts';
 import { reportSchema, type Customer } from './report-schema.ts';
 import { databaseUrl } from './server/database-url.ts';
@@ -103,11 +103,37 @@ suite('totals', () => {
     const totals = totalsOf(sample.customers);
     assert.equal(outOf100(Object.values(totals).map((t) => t.sales)).reduce((a, b) => a + b), 100);
   });
-  test('returning share, this year and last', () => {
+  test('returning customers: compares with last year only when the file goes back far enough', () => {
     assert.equal(returningShare({ month: '2026-01', fresh: 25, back: 75 }), 75);
     assert.equal(returningShare({ month: '2026-01', fresh: 0, back: 0 }), 0);
-    assert.deepEqual(thisYearAndLast(sample.months), { now: 87, before: 59 });
-    assert.deepEqual(thisYearAndLast(sample.months.slice(-3)), { now: 87, before: null });
+    assert.equal(returningSentence(sample.months), 'Returning customers bring in 87% of a month’s sales. A year ago it was 59%.');
+    // The same shop, but the file starts later: last December is now too close to the start to be trusted.
+    assert.equal(returningSentence(sample.months.slice(1)), 'Returning customers bring in 87% of a month’s sales.');
+    assert.equal(returningSentence(sample.months.slice(-3)), 'Returning customers bring in at least 87% of a month’s sales.');
+    const short = (fresh: number, back: number) => returningSentence([{ month: '2026-12', fresh, back }]);
+    assert.equal(short(90, 0), 'Nobody in this file has come back a second time yet.');
+    assert.equal(short(0, 90), 'Returning customers bring in 100% of a month\u2019s sales.');
+    const steady = sample.months.map((m) => ({ ...m, fresh: 20, back: 80 }));
+    assert.equal(returningSentence(steady), 'Returning customers bring in 80% of a month’s sales. That is about the same as a year ago.');
+  });
+  test('what the regulars are worth, in words that fit the shop', () => {
+    const shop = (regular: [number, number], rest: [number, number], group: 'gone' | 'drifting' = 'gone') => {
+      const totals = totalsOf([]);
+      totals.regular = { customers: regular[0], sales: regular[1], year: 0 };
+      totals[group] = { customers: rest[0], sales: rest[1], year: 0 };
+      return totals;
+    };
+    const say = (totals: ReturnType<typeof shop>, months = sample.months) => regularsSentence(totals, months, 'rupees');
+    const totals = totalsOf(sample.customers);
+    assert.equal(say(totals), '30 of every 100 customers bring in 62 of every 100 rupees');
+    assert.equal(hundred(totals, (t) => t.customers)[0], 30);
+    assert.equal(regularsSentence(totals, sample.months), '30 of every 100 customers bring in 62% of your sales');
+    assert.equal(say(shop([60, 590], [40, 410])), 'Your regulars spend about as much as everyone else.');
+    assert.equal(say(shop([60, 300], [40, 700])), '60 of every 100 customers bring in only 30 of every 100 rupees');
+    assert.equal(say(shop([2, 50], [1500, 950])), 'Only 2 of your 1,502 customers come regularly.');
+    assert.equal(say(shop([10, 100], [0, 0])), 'Every one of your customers is a regular.');
+    assert.equal(say(shop([0, 0], [9, 100])), 'Nobody is coming on a steady rhythm right now.');
+    assert.equal(say(shop([0, 0], [9, 100]), [{ month: '2026-12', fresh: 90, back: 10 }]), 'No regulars yet. Most of your sales come from first visits.');
   });
   test('introduces four different people, drifting ones first', () => {
     const picks = introductions(sample.customers);

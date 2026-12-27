@@ -150,7 +150,7 @@ export function Workbench({ sample }: { sample: Report }) {
 
 function title({ customers }: Report): string {
   const drifting = customers.filter(({ group }) => group === 'drifting').length;
-  if (drifting === 0) return 'None of your regulars are drifting away.';
+  if (drifting === 0) return customers.some(({ group }) => group === 'regular') ? 'None of your regulars are drifting away.' : 'Nobody comes regularly right now.';
   return drifting === 1 ? 'One good customer has gone quiet.' : `${plural(drifting, 'good customer')} have gone quiet.`;
 }
 

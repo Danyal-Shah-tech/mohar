@@ -19,3 +19,5 @@ export const unclear = file('unclear.csv', ['A,B,C', '2026-12-01,Uzma Raza,1500'
 export const eitherWay = file('dates.csv', ['Date,Customer,Total', '03/04/2026,Uzma Raza,100', '03/04/2026,Asad Raza,120'].join('\n'));
 
 export const notOrders = { name: 'photo.csv', mimeType: 'text/csv', buffer: Buffer.from('%PDF-1.7 not a table') };
+
+export const firstWeek = file('first-week.csv', ['Customer,Date,Total', 'Hina Khan,2026-12-20,500', 'Omar Khan,2026-12-21,700', 'Zain Khan,2026-12-22,300'].join('\n'));

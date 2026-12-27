@@ -706,6 +706,7 @@ tbody tr:hover th button {
   max-width: 22ch;
 }
 .hundreds {
+  align-items: end; /* the dots line up even when one title needs two lines */
   display: grid;
   gap: 32px 48px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -737,10 +738,10 @@ figcaption {
 }
 .receipt {
   --tooth: 13px;
-  background: var(--paper);
+  background: linear-gradient(var(--paper), var(--paper)) top / 100% calc(100% - 1px) no-repeat; /* 1px short: no hairline under the torn edge */
   display: grid;
   gap: 16px;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; /* torn edge */
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100% repeat-x; /* torn edge */
   padding: 32px clamp(20px, 2.4vw, 32px) 44px;
 }
 .receipt h2 {
@@ -754,7 +755,7 @@ figcaption {
   display: grid;
   font-variant-numeric: tabular-nums;
   gap: 12px;
-  grid-template-columns: 88px minmax(0, 1fr) 44px;
+  grid-template-columns: 88px minmax(0, 1fr) 48px;
   padding-block: 7px;
 }
 .receipt dd:last-child {
@@ -1047,7 +1048,7 @@ figcaption {
     gap: 3px;
   }
   figcaption {
-    font-size: 0.93rem;
+    font-size: 0.88rem;
   }
   .top nav {
     gap: 16px;
