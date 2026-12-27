@@ -76,7 +76,7 @@ flowchart LR
 
 ## Run it yourself
 
-You need Python 3.13 and Node 22.18 or newer.
+You need Python 3.13 and Node 24.
 
 ```bash
 git clone https://github.com/Danyal-Shah-tech/mohar.git
