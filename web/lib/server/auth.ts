@@ -27,7 +27,8 @@ export const auth = betterAuth({
   baseURL: VERCEL ? { allowedHosts: hosts, protocol: 'https' } : { allowedHosts: [new URL(siteUrl()).host, 'localhost:*', '127.0.0.1:*'], protocol: 'auto' },
   emailAndPassword: { enabled: true, minPasswordLength: SHORTEST_PASSWORD },
   session: { expiresIn: 60 * 60 * 24 * 30 },
-  rateLimit: { enabled: true, storage: 'database' },
+  // Every page asks who is signed in. For visitors without an account that needs no database, so let it sleep.
+  rateLimit: { enabled: true, storage: 'database', customRules: { '/get-session': false } },
   user: { deleteUser: { enabled: true } },
   // Where someone signed in from isn't needed for anything here, so it isn't kept.
   databaseHooks: { session: { create: { before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }) } } },
