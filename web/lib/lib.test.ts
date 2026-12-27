@@ -8,6 +8,8 @@ import { every, money, plural } from './format.ts';
 import { introductions, outOf100, returningShare, thisYearAndLast, totalsOf } from './insights.ts';
 import { greetingName, messageFor, whatsAppLink } from './message.ts';
 import { reportSchema, type Customer } from './report-schema.ts';
+import { databaseUrl } from './server/database-url.ts';
+import { siteUrl } from './site.ts';
 
 const rupees = { symbol: 'Rs', word: 'rupees' };
 const person = (over: Partial<Customer> = {}): Customer => ({
@@ -120,5 +122,20 @@ suite('the download', () => {
     const csv = customersCsv([person({ name: '=HYPERLINK("http://bad")', phone: '923001234567' })], '2026-12-27');
     assert.ok(csv.startsWith('\ufeffCustomer,Phone,Group'));
     assert.ok(csv.includes(`"'=HYPERLINK(""http://bad"")",923001234567,Drifting away,4,10,2026-11-17,40,4,900,900,`));
+  });
+});
+
+suite('settings', () => {
+  const env = (values: Record<string, string>) => values as NodeJS.ProcessEnv;
+  test('the public address is used in production only', () => {
+    assert.equal(siteUrl(env({ VERCEL_ENV: 'production', VERCEL_URL: 'mohar-abc.vercel.app' })), 'https://mohar-cards.vercel.app');
+    assert.equal(siteUrl(env({ VERCEL_ENV: 'preview', VERCEL_URL: 'mohar-abc.vercel.app' })), 'https://mohar-abc.vercel.app');
+    assert.equal(siteUrl(env({ SITE_URL: 'https://shop.example' })), 'https://shop.example');
+    assert.equal(siteUrl(env({})), 'http://localhost:3000');
+  });
+  test('the database address is optional and always checked', () => {
+    assert.equal(databaseUrl(env({})), null);
+    assert.equal(databaseUrl(env({ POSTGRES_URL: 'postgres://a' })), 'postgres://a');
+    assert.equal(databaseUrl(env({ DATABASE_URL: 'postgres://a/b?sslmode=require&x=1' })), 'postgres://a/b?sslmode=verify-full&x=1');
   });
 });

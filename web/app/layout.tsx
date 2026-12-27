@@ -6,6 +6,7 @@ import { AccountProvider } from '@/components/Account';
 import { Frame } from '@/components/Frame';
 import { PreferencesProvider } from '@/components/Preferences';
 import { accountsReady } from '@/lib/server/db';
+import { siteUrl } from '@/lib/site';
 
 import './globals.css';
 
@@ -30,7 +31,7 @@ const archivoExtended = localFont({
 const description = 'Upload your shop’s orders and see who comes back like clockwork, who has missed a few visits, and who is worth a message today.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl()),
   title: { default: 'Mohar: see which customers have gone quiet', template: '%s | Mohar' },
   description,
   openGraph: { title: 'Every customer has a stamp card. See whose has gone quiet.', description, siteName: 'Mohar', type: 'website' },

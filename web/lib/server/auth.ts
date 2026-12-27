@@ -6,13 +6,15 @@ import { headers } from 'next/headers';
 import { betterAuth } from 'better-auth';
 import { nextCookies } from 'better-auth/next-js';
 
+import { siteUrl } from '../site.ts';
 import { databaseUrl } from './database-url.ts';
 import { accountsReady, pool } from './db.ts';
 
 export const SHORTEST_PASSWORD = 10;
 
-const { BETTER_AUTH_SECRET, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_BRANCH_URL, VERCEL_URL } = process.env;
-const hosts = [VERCEL_PROJECT_PRODUCTION_URL, VERCEL_BRANCH_URL, VERCEL_URL].filter((host) => host !== undefined);
+const { BETTER_AUTH_SECRET, VERCEL, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_BRANCH_URL, VERCEL_URL } = process.env;
+// Sign-in answers only on these addresses: the public one and the ones Vercel gives each deployment.
+const hosts = [new URL(siteUrl()).host, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_BRANCH_URL, VERCEL_URL].filter((host) => host !== undefined);
 
 // Signs the session cookies. The database address already holds a long random password,
 // so without a separate secret one is derived from it: a setting less to forget.
@@ -22,7 +24,7 @@ export const auth = betterAuth({
   appName: 'Mohar',
   database: pool,
   secret,
-  baseURL: hosts.length > 0 ? { allowedHosts: hosts, protocol: 'https' } : { allowedHosts: ['localhost:*', '127.0.0.1:*'], protocol: 'http' },
+  baseURL: VERCEL ? { allowedHosts: hosts, protocol: 'https' } : { allowedHosts: [new URL(siteUrl()).host, 'localhost:*', '127.0.0.1:*'], protocol: 'auto' },
   emailAndPassword: { enabled: true, minPasswordLength: SHORTEST_PASSWORD },
   session: { expiresIn: 60 * 60 * 24 * 30 },
   rateLimit: { enabled: true, storage: 'database' },

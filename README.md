@@ -4,6 +4,8 @@
 
 <p align="center"><strong>Every customer has a stamp card. See whose has gone quiet.</strong></p>
 
+<p align="center"><a href="https://mohar-cards.vercel.app"><strong>Try it: mohar-cards.vercel.app</strong></a></p>
+
 Mohar (مہر) is Urdu for a stamp. Give it a shop's order file and it makes a loyalty card for every customer: an ink stamp for each visit, and a dashed red ring for each visit that should have happened by now. The shop owner sees who to message today, with the message already written in English or Roman Urdu.
 
 ![The home page: a stamp card for Uzma Raza with 15 stamps and four missed visits](docs/home.webp)
