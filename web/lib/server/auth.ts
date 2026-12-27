@@ -1,0 +1,41 @@
+import 'server-only';
+
+import { createHash } from 'node:crypto';
+import { headers } from 'next/headers';
+
+import { betterAuth } from 'better-auth';
+import { nextCookies } from 'better-auth/next-js';
+
+import { databaseUrl } from './database-url.ts';
+import { accountsReady, pool } from './db.ts';
+
+export const SHORTEST_PASSWORD = 10;
+
+const { BETTER_AUTH_SECRET, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_BRANCH_URL, VERCEL_URL } = process.env;
+const hosts = [VERCEL_PROJECT_PRODUCTION_URL, VERCEL_BRANCH_URL, VERCEL_URL].filter((host) => host !== undefined);
+
+// Signs the session cookies. The database address already holds a long random password,
+// so without a separate secret one is derived from it: a setting less to forget.
+const secret = BETTER_AUTH_SECRET || createHash('sha256').update(`mohar sessions ${databaseUrl() ?? 'no accounts'}`).digest('base64');
+
+export const auth = betterAuth({
+  appName: 'Mohar',
+  database: pool,
+  secret,
+  baseURL: hosts.length > 0 ? { allowedHosts: hosts, protocol: 'https' } : { allowedHosts: ['localhost:*', '127.0.0.1:*'], protocol: 'http' },
+  emailAndPassword: { enabled: true, minPasswordLength: SHORTEST_PASSWORD },
+  session: { expiresIn: 60 * 60 * 24 * 30 },
+  rateLimit: { enabled: true, storage: 'database' },
+  user: { deleteUser: { enabled: true } },
+  // Where someone signed in from isn't needed for anything here, so it isn't kept.
+  databaseHooks: { session: { create: { before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }) } } },
+  telemetry: { enabled: false },
+  plugins: [nextCookies()],
+});
+
+/** The signed-in person's id and email, or null. */
+export async function currentUser(): Promise<{ id: string; email: string } | null> {
+  if (!accountsReady) return null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  return session ? { id: session.user.id, email: session.user.email } : null;
+}
